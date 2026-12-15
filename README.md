@@ -1,7 +1,7 @@
 # BudgetWise — A Student Expense and Budget Management System
-## Project Development Increment 1
+## Project Development Increments 1 and 2
 
-BudgetWise is a full-stack student financial management platform. Increment 1 establishes the core security, authentication, session management, and role-based dashboard infrastructure.
+BudgetWise is a full-stack student financial management platform. Increment 1 establishes authentication and role-based dashboards. Increment 2 adds profile editing, password changes, and email-based password recovery.
 
 ---
 
@@ -26,7 +26,7 @@ BudgetWise is a full-stack student financial management platform. Increment 1 es
 - **Student Registration**: Validates full name, email format, password complexity (minimum 8 characters), and matching password confirmation.
 - **Duplicate Prevention**: Rejects duplicate email registrations with HTTP 409 Conflict.
 - **Role Assignment**: Newly registered accounts receive `ROLE_STUDENT` by default.
-- **Secure Administrator Provisioning**: An initial administrator account is automatically provisioned and synchronized on startup using BCrypt hashing if `ADMIN_EMAIL` and `ADMIN_PASSWORD` are configured in `.env`. No credentials or passwords are hardcoded in the codebase.
+- **Secure Administrator Provisioning**: An initial administrator account is automatically provisioned on startup only if the account does not already exist using BCrypt hashing if `ADMIN_EMAIL` and `ADMIN_PASSWORD` are configured in `.env`. No credentials or passwords are hardcoded in the codebase.
 
 ### Module 2: Login and Logout
 - **Database Authentication**: Authenticates users against the MySQL database.
@@ -53,9 +53,9 @@ Ensure the following tools are installed:
 
 ## 4. Environment Configuration
 
-1. In the project root, copy the template file to `.env`:
+1. For a new installation only, copy the template file to `.env` (do not overwrite an existing `.env`):
    ```powershell
-   Copy-Item .env.example .env
+   if (!(Test-Path .env)) { Copy-Item .env.example .env }
    ```
 2. Open `.env` and fill in your local MySQL credentials:
    ```properties
@@ -69,7 +69,7 @@ Ensure the following tools are installed:
    DB_PASSWORD=your_mysql_password_here
 
    ADMIN_EMAIL=admin@budgetwise.local
-   ADMIN_PASSWORD=YourSecureAdminPassword123!
+   ADMIN_PASSWORD=
    ADMIN_NAME=System Administrator
 
    # Optional Google OAuth 2.0 (from Google Cloud Console)
@@ -108,6 +108,7 @@ The backend starts at `http://localhost:8080`.
 Open a second terminal in the `frontend/` directory:
 ```powershell
 cd frontend
+npm ci
 npm run dev
 ```
 The frontend starts at `http://localhost:5173`.
@@ -122,3 +123,39 @@ cd backend
 mvn test
 ```
 All unit and integration tests use an in-memory database profile to verify functionality without impacting production MySQL data.
+
+
+## 8. Increment 2: Profile and password management
+
+- Both Student and Administrator can open **Profile** from the navigation bar and edit their own display name. Email, role, and sign-in provider are read-only (email is the existing login and Google identity identifier; changing it would require a separate verified-email flow).
+- Local-password accounts can change their password after entering their current password. The new password must match its confirmation, be at least 8 characters and at most 72 UTF-8 bytes, and differ from the old password. BCrypt hashes are stored in MySQL. Sessions with the old credential revision are rejected, and outstanding reset tokens are invalidated.
+- Forgot password sends an SMTP message to the saved email, using a 256-bit random, single-use, 15-minute token. Only the SHA-256 token hash is stored in the database. Request responses are generic; IP throttling and a per-account cooldown apply. Google-only accounts use Google's own recovery flow.
+- The existing MySQL `users` table receives nullable `reset_token_hash`, `reset_token_expires_at`, `reset_requested_at`, and `credential_revision` columns through Hibernate `ddl-auto: update`. Back up the database before upgrading. Do not drop the database.
+- Initial admin provisioning no longer replaces passwords or promotes existing accounts on startup. Set a unique initial admin email and strong password in `.env` only for first-time setup.
+
+### Local recovery demonstration (Mailpit)
+
+The default backend sends mail via SMTP to `127.0.0.1:1025`. Run Mailpit locally before requesting a password reset. This is a real SMTP delivery to a local test mailbox, not Internet email delivery.
+
+- Download the appropriate Windows binary from https://github.com/axllent/mailpit/releases and extract it, then run `mailpit.exe --listen 127.0.0.1:8025 --smtp 127.0.0.1:1025` from its folder. Alternatively, with Docker running:
+  ```powershell
+  docker run --rm -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit
+  ```
+- Open http://localhost:8025 in your browser. Create a disposable local account (e.g. `increment2-test@example.local`), request a reset, and open the link in the captured email. Do not expose this mailbox outside your own computer.
+- For actual Internet email configure SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD, SMTP_AUTH, SMTP_STARTTLS and SMTP_FROM in your ignored `.env` with your real SMTP provider. Use provider-supported encrypted SMTP, a verified sender, HTTPS, `SESSION_COOKIE_SECURE=true`, and the correct `CLIENT_ORIGIN` when deployed. Never publish those values or a test mailbox. No third-party email service credentials are provided in this repository.
+
+### Account API
+
+| Method | Endpoint | Access | Request |
+|---|---|---|---|
+| GET | /api/user/profile | Student/Admin | None |
+| PUT | /api/user/profile | Student/Admin | fullName |
+| POST | /api/user/change-password | Student/Admin with local password | currentPassword, newPassword, confirmPassword |
+| POST | /api/auth/forgot-password | Public, CSRF | email |
+| POST | /api/auth/reset-password | Public, CSRF | token, newPassword, confirmPassword |
+
+All new mutating requests require CSRF. Use `/api/auth/csrf` first when testing outside the UI. The account identity for profile operations comes from the authenticated session, never a request user ID.
+
+### Verification
+
+Run `mvn test` in `backend` and `npm run build` in `frontend`. The new automated integration test covers profile updates, role/identity restrictions, CSRF, password mismatch and wrong current password, old-password rejection, reset token hashing, expiry, single use and session revision rejection. The test mocks mail delivery to capture a token; verify actual SMTP delivery separately through Mailpit or a real SMTP provider. See `docs/Increment-2-Verification.md` for the live checklist. Do not report tests as passed until executed.

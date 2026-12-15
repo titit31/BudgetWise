@@ -55,6 +55,28 @@ public class User {
         this.enabled = true;
     }
 
+    @Column(name = "reset_token_hash", length = 64, unique = true)
+    private String resetTokenHash;
+
+    @Column(name = "reset_token_expires_at")
+    private LocalDateTime resetTokenExpiresAt;
+
+    @Column(name = "reset_requested_at")
+    private LocalDateTime resetRequestedAt;
+
+    @Column(name = "credential_revision", length = 36)
+    private String credentialRevision;
+
+    public String getResetTokenHash() { return resetTokenHash; }
+    public void setResetTokenHash(String value) { resetTokenHash = value; }
+    public LocalDateTime getResetTokenExpiresAt() { return resetTokenExpiresAt; }
+    public void setResetTokenExpiresAt(LocalDateTime value) { resetTokenExpiresAt = value; }
+    public LocalDateTime getResetRequestedAt() { return resetRequestedAt; }
+    public void setResetRequestedAt(LocalDateTime value) { resetRequestedAt = value; }
+    public String getCredentialRevision() { return credentialRevision == null ? "initial" : credentialRevision; }
+    public void rotateCredentialRevision() { credentialRevision = java.util.UUID.randomUUID().toString(); }
+    public void clearResetToken() { resetTokenHash = null; resetTokenExpiresAt = null; }
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();

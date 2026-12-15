@@ -11,6 +11,7 @@ public class UserResponse {
     private String role;
     private String authProvider;
     private boolean enabled;
+    private boolean passwordManagedLocally;
     private LocalDateTime createdAt;
 
     public UserResponse() {
@@ -30,7 +31,7 @@ public class UserResponse {
         if (user == null) {
             return null;
         }
-        return new UserResponse(
+        UserResponse response = new UserResponse(
                 user.getId(),
                 user.getFullName(),
                 user.getEmail(),
@@ -39,7 +40,11 @@ public class UserResponse {
                 user.isEnabled(),
                 user.getCreatedAt()
         );
+        response.passwordManagedLocally = user.getPassword() != null && !user.getPassword().isBlank();
+        return response;
     }
+
+    public boolean isPasswordManagedLocally() { return passwordManagedLocally; }
 
     public Long getId() {
         return id;

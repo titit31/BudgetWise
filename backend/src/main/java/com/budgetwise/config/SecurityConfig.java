@@ -1,6 +1,8 @@
 package com.budgetwise.config;
 
 import com.budgetwise.service.CustomOAuth2UserService;
+import com.budgetwise.repository.UserRepository;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import com.budgetwise.service.CustomUserDetailsService;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
@@ -95,7 +97,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository users) throws Exception {
         // CSRF Token configuration for SPA
         CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
         csrfTokenRepository.setCookiePath("/");
@@ -116,6 +118,7 @@ public class SecurityConfig {
                                 "/login/oauth2/**"
                         )
                 )
+                .addFilterAfter(new SessionCredentialFilter(users), SecurityContextHolderFilter.class)
                 .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
@@ -131,6 +134,8 @@ public class SecurityConfig {
                                 "/api/auth/logout",
                                 "/api/auth/csrf",
                                 "/api/auth/oauth2-status",
+                                "/api/auth/forgot-password",
+                                "/api/auth/reset-password",
                                 "/api/health",
                                 "/error",
                                 "/oauth2/**",
@@ -166,7 +171,8 @@ public class SecurityConfig {
         // Configure OAuth2 if Google Client ID is enabled
         if (oAuth2Config.isGoogleOAuthEnabled()) {
             http.oauth2Login(oauth2 -> oauth2
-                    .userInfoEndpoint(userInfo -> userInfo.userService(customOAuth2UserService))
+                    .userInfoEndpoint(userInfo -> userInfo.userService(customOAuth2UserService)
+                            .oidcUserService(customOAuth2UserService::loadOidcUser))
                     .successHandler(oAuth2AuthenticationSuccessHandler)
             );
         }

@@ -108,6 +108,7 @@ export default function LoginPage() {
             </div>
           </div>
 
+          <div className="text-right"><Link to="/forgot-password" className="text-sm font-semibold text-emerald-700 hover:underline">Forgot password?</Link></div>
           <button
             type="submit"
             disabled={!!submitting}
@@ -128,11 +129,10 @@ export default function LoginPage() {
           <button
             type="button"
             onClick={handleGoogleLogin}
-            className={`w-full py-2.5 px-4 flex items-center justify-center gap-3 border rounded-xl text-sm font-semibold transition ${
-              oauthStatus.googleConfigured
-                ? 'border-slate-300 bg-white hover:bg-slate-50 text-slate-700'
-                : 'border-slate-200 bg-slate-50 text-slate-400 hover:bg-slate-100 cursor-pointer'
-            }`}
+            className={`w-full py-2.5 px-4 flex items-center justify-center gap-3 border rounded-xl text-sm font-semibold transition ${oauthStatus.googleConfigured
+              ? 'border-slate-300 bg-white hover:bg-slate-50 text-slate-700'
+              : 'border-slate-200 bg-slate-50 text-slate-400 hover:bg-slate-100 cursor-pointer'
+              }`}
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24">
               <path
@@ -156,12 +156,9 @@ export default function LoginPage() {
           </button>
 
           {!oauthStatus.googleConfigured && (
-            <div className="mt-2.5 p-2.5 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2 text-xs text-amber-800">
-              <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-              <span>
-                <strong>GCP Setup Required:</strong> To enable Google Sign-In, add your Google Cloud credentials to <code>.env</code> (GOOGLE_CLIENT_ID &amp; GOOGLE_CLIENT_SECRET). Local email/password authentication is fully active.
-              </span>
-            </div>
+            <p className="mt-2 text-center text-xs text-slate-400">
+              Google Sign-In is currently unavailable.
+            </p>
           )}
         </div>
 

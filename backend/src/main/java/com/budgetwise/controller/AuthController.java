@@ -63,6 +63,8 @@ public class AuthController {
                 new UsernamePasswordAuthenticationToken(normalizedEmail, loginRequest.getPassword())
         );
 
+        // Renew any pre-authentication session ID to prevent session fixation.
+        if (request.getSession(false) != null) request.changeSessionId();
         SecurityContext context = securityContextHolderStrategy.createEmptyContext();
         context.setAuthentication(authentication);
         securityContextHolderStrategy.setContext(context);

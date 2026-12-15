@@ -17,7 +17,7 @@ import java.util.Optional;
  * Secure Administrator Provisioning Procedure.
  *
  * This runner checks environment variables (ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_NAME)
- * upon application startup. If provided, it provisions or synchronizes the administrator
+ * upon application startup. If provided, it provisions the administrator
  * account in MySQL using BCrypt password hashing, without hardcoding any credentials in code.
  */
 @Component
@@ -69,21 +69,9 @@ public class AdminBootstrapRunner implements CommandLineRunner {
             log.info("[Admin Provisioning] SUCCESS: Administrator account provisioned for: {}", normalizedEmail);
             log.info("--------------------------------------------------------------------------------");
         } else {
-            User admin = existingUser.get();
-            boolean updated = false;
-
-            if (admin.getRole() != Role.ROLE_ADMIN) {
-                admin.setRole(Role.ROLE_ADMIN);
-                updated = true;
-            }
-
-            // Sync password if updated via secure environment injection
-            admin.setPassword(passwordEncoder.encode(adminPassword.trim()));
-            updated = true;
-
-            if (updated) {
-                userRepository.save(admin);
-                log.info("[Admin Provisioning] Administrator credentials/roles synchronized for: {}", normalizedEmail);
+            log.info("[Admin Provisioning] Existing account retained; credentials and role not overwritten.");
+            if (existingUser.get().getRole() != Role.ROLE_ADMIN) {
+                log.warn("[Admin Provisioning] Configured email belongs to a non-admin. Use a separate unused admin email.");
             }
         }
     }

@@ -62,6 +62,7 @@ export function AuthProvider({ children }) {
     const res = await apiClient.post('/api/auth/login', { email, password });
     if (res.data && res.data.success && res.data.data) {
       setUser(res.data.data);
+      await apiClient.get('/api/auth/csrf').catch(() => {});
       return res.data.data;
     }
     throw new Error(res.data?.message || 'Login failed');
@@ -97,6 +98,7 @@ export function AuthProvider({ children }) {
     register,
     logout,
     checkAuth,
+    setUser,
     checkOAuthStatus
   };
 

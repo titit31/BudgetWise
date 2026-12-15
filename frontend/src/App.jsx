@@ -9,6 +9,9 @@ import StudentDashboard from './pages/StudentDashboard';
 import AdminDashboard from './pages/AdminDashboard';
 import OAuthRedirectHandler from './pages/OAuthRedirectHandler';
 import NotFoundPage from './pages/NotFoundPage';
+import ProfilePage from './pages/ProfilePage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
 
 // Root redirector based on authentication state and role
 function RootRedirect() {
@@ -48,6 +51,10 @@ export default function App() {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/oauth2/redirect" element={<OAuthRedirectHandler />} />
+
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
+              <Route path="/profile" element={<ProtectedRoute allowedRoles={['ROLE_STUDENT', 'ROLE_ADMIN']}><ProfilePage /></ProtectedRoute>} />
 
               {/* Protected Student Dashboard */}
               <Route

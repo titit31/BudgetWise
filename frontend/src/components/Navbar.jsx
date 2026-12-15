@@ -43,6 +43,7 @@ export default function Navbar() {
                 </Link>
               )}
 
+              <Link to="/profile" className="flex items-center gap-1 px-2 py-1.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 rounded-lg" title="My profile"><User className="w-4 h-4" /> Profile</Link>
               <div className="h-5 w-px bg-slate-200 mx-1"></div>
 
               <div className="flex items-center gap-2 pl-2">

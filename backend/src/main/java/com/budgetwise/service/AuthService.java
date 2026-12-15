@@ -29,9 +29,7 @@ public class AuthService {
 
     @Transactional
     public UserResponse register(RegisterRequest request) {
-        if (!request.getPassword().equals(request.getConfirmPassword())) {
-            throw new IllegalArgumentException("Passwords do not match. Please verify and try again.");
-        }
+        AccountManagementService.validatePassword(request.getPassword(), request.getConfirmPassword());
 
         String normalizedEmail = request.getEmail().toLowerCase().trim();
 

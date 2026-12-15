@@ -87,8 +87,7 @@ public final class DotenvLoader {
         // Candidates to search
         Path[] candidates = new Path[] {
                 Path.of(".env"),
-                Path.of("..", ".env"),
-                Path.of("c:", "Users", "Ryle Fritz", "BudgetWise", ".env")
+                Path.of("..", ".env")
         };
 
         for (Path candidate : candidates) {
