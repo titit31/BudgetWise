@@ -115,4 +115,15 @@ class AccountManagementIntegrationTest {
                 .andExpect(status().isBadRequest());
         login(old);
     }
+    @Test void smtpFailureReturnsSafeRecoveryMessage() throws Exception {
+        register();
+        org.mockito.Mockito.doThrow(new org.springframework.mail.MailSendException("simulated SMTP outage"))
+                .when(mail).send(eq(email), org.mockito.ArgumentMatchers.anyString());
+        mvc.perform(post("/api/auth/forgot-password").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(body(Map.of("email", email))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("retry later")))
+                .andExpect(jsonPath("$.data").doesNotExist());
+        login(old);
+    }
 }

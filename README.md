@@ -170,3 +170,32 @@ The backend uses the keyless [ExchangeRate-API open endpoint](https://www.exchan
 
 ### Verification
 `cd backend` then `mvn test`; `cd frontend` then `npm run build`. Use two distinct student accounts for ownership testing. Test positive/negative inputs, budget alerts at 80% and above 100%, and foreign currency conversion and failure. See `docs/Increment-3-Verification.md`. Do not mark any unexecuted test as passed.
+
+## Project Hardening: local verification
+
+Prerequisites: JDK 17+, Maven 3.6+, Node.js and npm. From the project root:
+
+```powershell
+cd backend
+mvn test
+cd ../frontend
+npm ci
+npm run build
+cd ..
+```
+
+The test profile uses temporary in-memory H2 databases and does not touch MySQL. The finance tests use authenticated MockMvc principals backed by separate test users; account regression tests use real local login and CSRF. The exchange-rate tests start a local HTTP fixture for successful, malformed, and HTTP 503 responses. The SMTP failure test simulates a mail exception, without exposing real credentials or sending email to the Internet. The test fixture addresses and passwords are not deployed accounts. The actual external provider integrations must also be exercised from the running application, using the manual checks below.
+
+For focused backend testing: `mvn "-Dtest=FinanceHardeningIntegrationTest,ExchangeRateServiceTest,AccountManagementIntegrationTest" test`. The complete `mvn test` command is required before submission. A failure is not a pass; fix the failure before merging.
+
+### Security and external integrations
+
+- The configured `CLIENT_ORIGIN` is the only permitted browser origin. Use the same frontend URL consistently. Configure HTTPS and `SESSION_COOKIE_SECURE=true` in deployment. Idle server sessions expire after 30 minutes by default; the React client discards expired authentication on protected API 401s.
+- Request an XSRF cookie from `GET /api/auth/csrf` before POST/PUT/DELETE, including login, registration and logout. React performs this automatically. Do not disable CSRF to make a test pass.
+- Google OAuth uses backend-only credentials `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in an ignored .env/environment. Keep Google redirect URI consistent with the browser-facing OAuth flow. Sign-in failure now redirects to the login screen with a generic recovery message; token and profile requests have explicit 4s connect / 7s read timeouts. Actual sign-in requires a configured Google project and a permitted test account.
+- ExchangeRate-API's public PHP endpoint needs no key. Its backend connection/request timeouts are 4s/7s. `EXCHANGE_RATE_ENDPOINT` is an optional trusted backend configuration; leave it at its public default outside local tests. Requests with unavailable/invalid rates fail with 503 and save no converted expense. Valid data is cached for an hour.
+- SMTP connection/read/write timeouts are 5s. Configure Mailpit locally or a properly secured real provider for live password-recovery testing. Failure is logged without tokens or addresses. The recovery response is deliberately uniform to avoid account enumeration.
+- Finance history and budgets are paginated; categories are capped at 100 per owner. Admin directory and search are paginated (page, size, search; size 1–100). The admin users API returns page results with X-Total-Count / X-Total-Pages.
+- Database changes are non-destructive. Existing MySQL foreign keys, unique/non-null constraints, service transactions and entity positive-value validation protect financial records. The schema reference also documents positive CHECK constraints for new databases; adding them to an existing database requires an audited migration, not dropping tables.
+
+See `docs/Hardening-Verification.md` for the manual checks and branch workflow.
