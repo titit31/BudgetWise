@@ -58,10 +58,14 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     checkAuth();
     checkOAuthStatus();
+    const expired = () => setUser(null);
+    window.addEventListener('budgetwise-session-expired', expired);
+    return () => window.removeEventListener('budgetwise-session-expired', expired);
   }, [checkAuth, checkOAuthStatus]);
 
   // Login handler
   const login = async (email, password) => {
+    await apiClient.get('/api/auth/csrf');
     const res = await apiClient.post('/api/auth/login', { email, password });
     if (res.data && res.data.success && res.data.data) {
       setUser(res.data.data);
@@ -73,19 +77,16 @@ export function AuthProvider({ children }) {
 
   // Register handler
   const register = async (registerData) => {
+    await apiClient.get('/api/auth/csrf');
     const res = await apiClient.post('/api/auth/register', registerData);
     return res.data;
   };
 
   // Logout handler
   const logout = async () => {
-    try {
-      await apiClient.post('/api/auth/logout');
-    } catch (err) {
-      console.warn('Logout error:', err);
-    } finally {
-      setUser(null);
-    }
+    await apiClient.get('/api/auth/csrf');
+    await apiClient.post('/api/auth/logout');
+    setUser(null);
   };
 
   const isStudent = user?.role === 'ROLE_STUDENT';

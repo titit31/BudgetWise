@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useCallback,useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import apiClient from '../api/apiClient';
 import { Shield, Users, GraduationCap, Search, RefreshCw, AlertCircle, CheckCircle2, UserCheck } from 'lucide-react';
@@ -9,42 +9,37 @@ export default function AdminDashboard() {
     totalUsers: 0,
     totalStudents: 0,
     totalAdmins: 0,
-    users: []
+    users: [], page: 0, totalPages: 0, matchingUsers: 0
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [page,setPage] = useState(0);
+  const loadSequence = useRef(0);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
+    const seq = ++loadSequence.current;
     try {
       setLoading(true);
       setError('');
-      const res = await apiClient.get('/api/admin/stats');
+      const res = await apiClient.get('/api/admin/stats', {params:{page,size:20,search:searchQuery.trim()}});
+      if (seq !== loadSequence.current) return;
       if (res.data?.data) {
         setStats(res.data.data);
       }
     } catch (err) {
-      setError(err.message || 'Failed to fetch administrator data.');
+      if (seq === loadSequence.current) setError(err.message || 'Failed to fetch administrator data.');
     } finally {
-      setLoading(false);
+      if (seq === loadSequence.current) setLoading(false);
     }
-  };
+  }, [page, searchQuery]);
 
   useEffect(() => {
-    loadData();
-  }, []);
+    const timeout = setTimeout(loadData, 200);
+    return () => { clearTimeout(timeout); ++loadSequence.current; };
+  }, [loadData]);
 
-  const filteredUsers = useMemo(() => {
-    if (!stats.users) return [];
-    if (!searchQuery.trim()) return stats.users;
-    const q = searchQuery.toLowerCase();
-    return stats.users.filter(
-      (u) =>
-        u.fullName?.toLowerCase().includes(q) ||
-        u.email?.toLowerCase().includes(q) ||
-        u.role?.toLowerCase().includes(q)
-    );
-  }, [stats.users, searchQuery]);
+  const filteredUsers = stats.users || [];
 
   const formatDate = (isoString) => {
     if (!isoString) return '—';
@@ -139,7 +134,8 @@ export default function AdminDashboard() {
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              maxLength={150}
+              onChange={(e) => {setPage(0);setSearchQuery(e.target.value);}}
               placeholder="Search by name, email, or role..."
               className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
             />
@@ -196,8 +192,8 @@ export default function AdminDashboard() {
                     <td className="py-3.5 px-4 text-slate-500">{formatDate(u.createdAt)}</td>
                     <td className="py-3.5 px-4">
                       <span className="inline-flex items-center gap-1 text-emerald-600 font-medium">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        Active
+                        {u.enabled && <CheckCircle2 className="w-3.5 h-3.5" />}
+                        {u.enabled ? "Active" : "Disabled"}
                       </span>
                     </td>
                   </tr>
@@ -206,6 +202,11 @@ export default function AdminDashboard() {
             </table>
           </div>
         )}
+        <div className="flex items-center justify-center gap-3 p-4 text-sm">
+          <button type="button" className="rounded border px-3 py-2 disabled:opacity-40" disabled={loading || page===0} onClick={()=>setPage(p=>p-1)}>Previous</button>
+          <span>Page {page+1} of {Math.max(1,stats.totalPages)} ({stats.matchingUsers} matching users)</span>
+          <button type="button" className="rounded border px-3 py-2 disabled:opacity-40" disabled={loading || page+1>=stats.totalPages} onClick={()=>setPage(p=>p+1)}>Next</button>
+        </div>
       </div>
     </div>
   );

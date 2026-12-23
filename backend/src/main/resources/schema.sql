@@ -42,12 +42,13 @@ CREATE TABLE IF NOT EXISTS financial_transactions (
  type VARCHAR(10) NOT NULL, amount DECIMAL(14,2) NOT NULL, transaction_date DATE NOT NULL,
  description VARCHAR(250) NOT NULL, original_amount DECIMAL(14,2), original_currency VARCHAR(3),
  exchange_rate DECIMAL(20,10), rate_updated_at TIMESTAMP NULL, request_id VARCHAR(36),
+ CONSTRAINT chk_finance_positive CHECK (amount > 0),
  CONSTRAINT uq_finance_request UNIQUE(user_id,request_id), INDEX idx_finance_owner_date(user_id,transaction_date),
  FOREIGN KEY(user_id) REFERENCES users(id), FOREIGN KEY(category_id) REFERENCES categories(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS budgets (
  id BIGINT AUTO_INCREMENT PRIMARY KEY, user_id BIGINT NOT NULL, period VARCHAR(10) NOT NULL,
  start_date DATE NOT NULL, end_date DATE NOT NULL, limit_amount DECIMAL(14,2) NOT NULL,
- dismissed_level INT NOT NULL DEFAULT 0, CONSTRAINT uq_budget_period UNIQUE(user_id,period,start_date),
+ dismissed_level INT NOT NULL DEFAULT 0, CONSTRAINT chk_budget_positive CHECK (limit_amount > 0), CONSTRAINT uq_budget_period UNIQUE(user_id,period,start_date),
  INDEX idx_budget_owner_date(user_id,start_date), FOREIGN KEY(user_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -31,16 +31,20 @@ public class AuthService {
     public UserResponse register(RegisterRequest request) {
         AccountManagementService.validatePassword(request.getPassword(), request.getConfirmPassword());
 
-        String normalizedEmail = request.getEmail().toLowerCase().trim();
+        String normalizedEmail = request.getEmail().toLowerCase(java.util.Locale.ROOT).trim();
+        String name = request.getFullName().strip();
+        if (name.length() < 2 || name.length() > 100 || name.codePoints().anyMatch(Character::isISOControl)) {
+            throw new IllegalArgumentException("Full name must contain 2 to 100 printable characters.");
+        }
 
         if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
-            throw new DuplicateEmailException("An account with email '" + normalizedEmail + "' already exists.");
+            throw new DuplicateEmailException("An account with this email already exists.");
         }
 
         String encodedPassword = passwordEncoder.encode(request.getPassword());
 
         User user = new User(
-                request.getFullName().trim(),
+                name,
                 normalizedEmail,
                 encodedPassword,
                 Role.ROLE_STUDENT,

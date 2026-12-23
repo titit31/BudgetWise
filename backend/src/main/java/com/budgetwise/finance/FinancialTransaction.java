@@ -1,6 +1,7 @@
 package com.budgetwise.finance;
 import com.budgetwise.entity.User;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
 import java.time.*;
 @Entity
@@ -11,12 +12,12 @@ public class FinancialTransaction {
  @ManyToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="user_id",nullable=false) User owner;
  @ManyToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="category_id",nullable=false) Category category;
  @Enumerated(EnumType.STRING) @Column(nullable=false,length=10) Type type;
- @Column(nullable=false,precision=14,scale=2) BigDecimal amount;
+ @Positive @Column(nullable=false,precision=14,scale=2) BigDecimal amount;
  @Column(name="transaction_date",nullable=false) LocalDate transactionDate;
  @Column(length=250,nullable=false) String description="";
- @Column(name="original_amount",precision=14,scale=2) BigDecimal originalAmount;
+ @Positive @Column(name="original_amount",precision=14,scale=2) BigDecimal originalAmount;
  @Column(name="original_currency",length=3) String originalCurrency;
- @Column(name="exchange_rate",precision=20,scale=10) BigDecimal exchangeRate;
+ @Positive @Column(name="exchange_rate",precision=20,scale=10) BigDecimal exchangeRate;
  @Column(name="rate_updated_at") Instant rateUpdatedAt;
  @Column(name="request_id",length=36) String requestId;
  protected FinancialTransaction() {}

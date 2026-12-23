@@ -8,16 +8,26 @@ public class AdminDashboardResponse {
     private long totalStudents;
     private long totalAdmins;
     private List<UserResponse> users;
+    private int page;
+    private int totalPages;
+    private long matchingUsers;
 
     public AdminDashboardResponse() {
     }
 
-    public AdminDashboardResponse(long totalUsers, long totalStudents, long totalAdmins, List<UserResponse> users) {
+    public AdminDashboardResponse(long totalUsers, long totalStudents, long totalAdmins, List<UserResponse> users, int page, int totalPages, long matchingUsers) {
         this.totalUsers = totalUsers;
         this.totalStudents = totalStudents;
         this.totalAdmins = totalAdmins;
         this.users = users;
+        this.page = page;
+        this.totalPages = totalPages;
+        this.matchingUsers = matchingUsers;
     }
+
+    public int getPage() { return page; }
+    public int getTotalPages() { return totalPages; }
+    public long getMatchingUsers() { return matchingUsers; }
 
     public long getTotalUsers() {
         return totalUsers;
