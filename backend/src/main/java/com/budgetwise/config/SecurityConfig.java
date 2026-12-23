@@ -1,6 +1,9 @@
 package com.budgetwise.config;
 
 import com.budgetwise.service.CustomOAuth2UserService;
+import org.slf4j.LoggerFactory;
+import com.budgetwise.dto.ApiResponse;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.budgetwise.repository.UserRepository;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import com.budgetwise.service.CustomUserDetailsService;
@@ -20,7 +23,6 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
@@ -75,7 +77,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of(clientOrigin, "http://localhost:5173", "http://127.0.0.1:5173"));
+        configuration.setAllowedOrigins(List.of(clientOrigin));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         configuration.setAllowedHeaders(Arrays.asList(
                 "Authorization",
@@ -87,7 +89,7 @@ public class SecurityConfig {
                 "Access-Control-Request-Method",
                 "Access-Control-Request-Headers"
         ));
-        configuration.setExposedHeaders(List.of("Set-Cookie", "X-XSRF-TOKEN"));
+        configuration.setExposedHeaders(List.of("X-Total-Count", "X-Total-Pages", "X-XSRF-TOKEN"));
         configuration.setAllowCredentials(true);
         configuration.setMaxAge(3600L);
 
@@ -97,7 +99,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository users) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository users, ObjectMapper mapper) throws Exception {
         // CSRF Token configuration for SPA
         CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
         csrfTokenRepository.setCookiePath("/");
@@ -111,9 +113,6 @@ public class SecurityConfig {
                         .csrfTokenRepository(csrfTokenRepository)
                         .csrfTokenRequestHandler(requestHandler)
                         .ignoringRequestMatchers(
-                                "/api/auth/register",
-                                "/api/auth/login",
-                                "/api/auth/logout",
                                 "/oauth2/**",
                                 "/login/oauth2/**"
                         )
@@ -150,11 +149,15 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                         .authenticationEntryPoint((request, response, failure) -> {
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setContentType("application/json");
+                            mapper.writeValue(response.getOutputStream(), ApiResponse.error("Session expired or sign-in required."));
+                        })
                         .accessDeniedHandler((request, response, accessDeniedException) -> {
                             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                             response.setContentType("application/json");
-                            response.getWriter().write("{\"success\":false,\"message\":\"Access denied: Admin privileges required.\"}");
+                            mapper.writeValue(response.getOutputStream(), ApiResponse.error("Access denied or invalid security token."));
                         })
                 )
                 .logout(logout -> logout
@@ -165,16 +168,24 @@ public class SecurityConfig {
                         .logoutSuccessHandler((request, response, authentication) -> {
                             response.setStatus(HttpServletResponse.SC_OK);
                             response.setContentType("application/json");
-                            response.getWriter().write("{\"success\":true,\"message\":\"Logged out successfully.\"}");
+                            mapper.writeValue(response.getOutputStream(), ApiResponse.success("Logged out successfully."));
                         })
                 );
 
         // Configure OAuth2 if Google Client ID is enabled
         if (oAuth2Config.isGoogleOAuthEnabled()) {
             http.oauth2Login(oauth2 -> oauth2
+                    .tokenEndpoint(token -> token.accessTokenResponseClient(oAuth2Config.authorizationCodeClient()))
                     .userInfoEndpoint(userInfo -> userInfo.userService(customOAuth2UserService)
                             .oidcUserService(customOAuth2UserService::loadOidcUser))
                     .successHandler(oAuth2AuthenticationSuccessHandler)
+                    .failureHandler((request, response, failure) -> {
+                        // Do not log authorization codes, tokens, emails or provider response bodies.
+                        LoggerFactory.getLogger(SecurityConfig.class).warn("Google sign-in failed ({})",
+                                failure.getClass().getSimpleName());
+                        if (request.getSession(false) != null) request.getSession(false).invalidate();
+                        response.sendRedirect(clientOrigin + "/login?oauthError=1");
+                    })
             );
         }
 

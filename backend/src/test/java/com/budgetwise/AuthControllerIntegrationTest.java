@@ -14,6 +14,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -40,7 +41,7 @@ class AuthControllerIntegrationTest {
                 "StudentPass123!"
         );
 
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/auth/register").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(registerReq)))
                 .andExpect(status().isCreated())
@@ -49,7 +50,7 @@ class AuthControllerIntegrationTest {
                 .andExpect(jsonPath("$.data.role").value("ROLE_STUDENT"));
 
         // 2. Prevent duplicate email registration
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/auth/register").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(registerReq)))
                 .andExpect(status().isConflict())
@@ -57,7 +58,7 @@ class AuthControllerIntegrationTest {
 
         // 3. Login with registered student
         LoginRequest loginReq = new LoginRequest("student1@budgetwise.local", "StudentPass123!");
-        MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
+        MvcResult loginResult = mockMvc.perform(post("/api/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(loginReq)))
                 .andExpect(status().isOk())
@@ -78,7 +79,7 @@ class AuthControllerIntegrationTest {
 
         // 6. Login as the provisioned Admin account
         LoginRequest adminLogin = new LoginRequest("admin@test.local", "AdminTestPassword123!");
-        MvcResult adminLoginResult = mockMvc.perform(post("/api/auth/login")
+        MvcResult adminLoginResult = mockMvc.perform(post("/api/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(adminLogin)))
                 .andExpect(status().isOk())
@@ -101,7 +102,7 @@ class AuthControllerIntegrationTest {
                 .andExpect(jsonPath("$.data.totalUsers").isNumber());
 
         // 9. Session invalidation on logout
-        mockMvc.perform(post("/api/auth/logout").session(studentSession))
+        mockMvc.perform(post("/api/auth/logout").with(csrf()).session(studentSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
     }

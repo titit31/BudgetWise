@@ -31,7 +31,7 @@ public class PasswordRecoveryController {
                 }
             }
         }
-        return ResponseEntity.ok(ApiResponse.success("If an eligible account exists, a reset link will be sent. Check your inbox. Google-only accounts must recover through Google."));
+        return ResponseEntity.ok(ApiResponse.success("If an eligible account exists, a reset link will be sent when email delivery is available. Check your inbox and spam folder. If nothing arrives, retry later or contact the administrator. Google-only accounts must recover through Google."));
     }
 
     @PostMapping("/reset-password")

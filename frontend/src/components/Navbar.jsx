@@ -8,8 +8,8 @@ export default function Navbar() {
   const navigate = useNavigate();
 
   const handleLogout = async () => {
-    await logout();
-    navigate('/login');
+    try { await logout(); navigate('/login'); }
+    catch (err) { window.alert(err.message || 'Could not sign out. Please retry.'); }
   };
 
   return (

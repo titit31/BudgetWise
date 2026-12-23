@@ -57,7 +57,10 @@ public class AuthController {
             HttpServletRequest request,
             HttpServletResponse response) {
 
-        String normalizedEmail = loginRequest.getEmail().toLowerCase().trim();
+        String normalizedEmail = loginRequest.getEmail().toLowerCase(java.util.Locale.ROOT).trim();
+        if (loginRequest.getPassword().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new org.springframework.security.authentication.BadCredentialsException("Invalid credentials");
+        }
 
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(normalizedEmail, loginRequest.getPassword())

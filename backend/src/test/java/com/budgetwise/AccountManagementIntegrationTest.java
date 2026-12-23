@@ -41,17 +41,17 @@ class AccountManagementIntegrationTest {
     private final String reset = "ResetTestPassword123!";
     private String body(Map<String, String> fields) throws Exception { return json.writeValueAsString(fields); }
     private void register() throws Exception {
-        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/auth/register").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content(body(Map.of("email", email, "fullName", "Test Student", "password", old, "confirmPassword", old))))
                 .andExpect(status().isCreated());
     }
     private MockHttpSession login(String password) throws Exception {
-        return (MockHttpSession) mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+        return (MockHttpSession) mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content(body(Map.of("email", email, "password", password))))
                 .andExpect(status().isOk()).andReturn().getRequest().getSession(false);
     }
     private void rejectLogin(String password) throws Exception {
-        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content(body(Map.of("email", email, "password", password))))
                 .andExpect(status().isUnauthorized());
     }
@@ -113,6 +113,17 @@ class AccountManagementIntegrationTest {
         mvc.perform(post("/api/auth/reset-password").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content(body(Map.of("token", token, "newPassword", reset, "confirmPassword", reset))))
                 .andExpect(status().isBadRequest());
+        login(old);
+    }
+    @Test void smtpFailureReturnsSafeRecoveryMessage() throws Exception {
+        register();
+        org.mockito.Mockito.doThrow(new org.springframework.mail.MailSendException("simulated SMTP outage"))
+                .when(mail).send(eq(email), org.mockito.ArgumentMatchers.anyString());
+        mvc.perform(post("/api/auth/forgot-password").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(body(Map.of("email", email))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("retry later")))
+                .andExpect(jsonPath("$.data").doesNotExist());
         login(old);
     }
 }
