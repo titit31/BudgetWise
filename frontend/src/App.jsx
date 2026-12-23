@@ -60,7 +60,7 @@ export default function App() {
               <Route
                 path="/student/dashboard"
                 element={
-                  <ProtectedRoute allowedRoles={['ROLE_STUDENT', 'ROLE_ADMIN']}>
+                  <ProtectedRoute allowedRoles={['ROLE_STUDENT']}>
                     <StudentDashboard />
                   </ProtectedRoute>
                 }
