@@ -1,6 +1,7 @@
 package com.budgetwise.finance;
 import com.budgetwise.entity.User;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 @Entity
@@ -12,7 +13,7 @@ public class Budget {
  @Enumerated(EnumType.STRING) @Column(nullable=false,length=10) Period period;
  @Column(name="start_date",nullable=false) LocalDate startDate;
  @Column(name="end_date",nullable=false) LocalDate endDate;
- @Column(name="limit_amount",nullable=false,precision=14,scale=2) BigDecimal limitAmount;
+ @Positive @Column(name="limit_amount",nullable=false,precision=14,scale=2) BigDecimal limitAmount;
  @Column(name="dismissed_level",nullable=false) int dismissedLevel;
  protected Budget() {}
 }

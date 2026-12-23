@@ -2,12 +2,18 @@ server:
   port: ${SERVER_PORT:8080}
   servlet:
     session:
+      timeout: ${SESSION_TIMEOUT:30m}
       cookie:
         name: JSESSIONID
         http-only: true
         secure: ${SESSION_COOKIE_SECURE:false} # true in deployed HTTPS environments
         same-site: lax
-        max-age: 86400 # 24 hours
+        max-age: ${SESSION_COOKIE_MAX_AGE:1800} # seconds
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+    include-exception: false
 
 spring:
   application:
