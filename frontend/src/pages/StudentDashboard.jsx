@@ -1,155 +1,52 @@
-import React, { useEffect, useState } from 'react';
-import { useAuth } from '../context/AuthContext';
+import React, {useEffect,useState,useCallback} from 'react';
+import {Link,useNavigate} from 'react-router-dom';
+import {useAuth} from '../context/AuthContext';
 import apiClient from '../api/apiClient';
-import { User, Mail, Shield, Calendar, CheckCircle2, Lock, Sparkles, BookOpen } from 'lucide-react';
-
-export default function StudentDashboard() {
-  const { user } = useAuth();
-  const [profileData, setProfileData] = useState(user);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    const fetchFreshProfile = async () => {
-      try {
-        setLoading(true);
-        const res = await apiClient.get('/api/user/profile');
-        if (res.data?.data) {
-          setProfileData(res.data.data);
-        }
-      } catch (err) {
-        console.warn('Failed to refresh profile:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchFreshProfile();
-  }, []);
-
-  const formatDate = (isoString) => {
-    if (!isoString) return 'Just now';
-    return new Date(isoString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  };
-
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Welcome Hero Banner */}
-      <div className="bg-gradient-to-r from-emerald-600 to-teal-700 rounded-2xl p-6 sm:p-8 text-white shadow-sm mb-8">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-semibold uppercase tracking-wider mb-3">
-              <Sparkles className="w-3.5 h-3.5" />
-              Student Portal
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              Welcome back, {profileData?.fullName}!
-            </h1>
-            <p className="text-emerald-100 text-sm mt-1 max-w-xl">
-              You are securely signed in to BudgetWise. Your student profile and session are verified through Spring Security.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 bg-white/10 backdrop-blur-md px-4 py-3 rounded-xl border border-white/20">
-            <CheckCircle2 className="w-5 h-5 text-emerald-300" />
-            <div className="text-xs">
-              <p className="font-semibold text-white">Status: Verified</p>
-              <p className="text-emerald-200">Role: STUDENT</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Profile Card */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-          <div className="flex items-center gap-3 pb-5 border-b border-slate-100">
-            <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-lg">
-              {profileData?.fullName?.charAt(0).toUpperCase()}
-            </div>
-            <div>
-              <h2 className="font-bold text-slate-800 text-base">{profileData?.fullName}</h2>
-              <span className="inline-block px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800 mt-0.5">
-                {profileData?.role?.replace('ROLE_', '')}
-              </span>
-            </div>
-          </div>
-
-          <div className="space-y-4 pt-5">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Email Address</p>
-              <div className="flex items-center gap-2 text-sm font-medium text-slate-700 mt-1">
-                <Mail className="w-4 h-4 text-slate-400" />
-                <span className="truncate">{profileData?.email}</span>
-              </div>
-            </div>
-
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Authentication Method</p>
-              <div className="flex items-center gap-2 text-sm font-medium text-slate-700 mt-1">
-                <Shield className="w-4 h-4 text-slate-400" />
-                <span>{profileData?.authProvider === 'GOOGLE' ? 'Google OAuth 2.0' : 'Local Email & BCrypt'}</span>
-              </div>
-            </div>
-
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Account Registered</p>
-              <div className="flex items-center gap-2 text-sm font-medium text-slate-700 mt-1">
-                <Calendar className="w-4 h-4 text-slate-400" />
-                <span>{formatDate(profileData?.createdAt)}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Security & Access Guard Info */}
-        <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-            <div className="flex items-center gap-2 text-slate-800 font-bold text-lg mb-2">
-              <Lock className="w-5 h-5 text-emerald-600" />
-              <h3>Security &amp; Authorization Enforced</h3>
-            </div>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Your account has the <code className="px-1.5 py-0.5 bg-slate-100 rounded text-emerald-700 font-semibold text-xs">ROLE_STUDENT</code> authority.
-              Access to administrative routes and endpoints (<code className="px-1.5 py-0.5 bg-slate-100 rounded text-purple-700 font-semibold text-xs">/api/admin/**</code>) is strictly restricted by Spring Security method authorization (<code className="px-1.5 py-0.5 bg-slate-100 rounded text-slate-700 font-semibold text-xs">@PreAuthorize("hasRole('ADMIN')")</code>) and React protected routes.
-            </p>
-
-            <div className="mt-5 p-4 bg-slate-50 border border-slate-200 rounded-xl grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="flex items-center gap-2 text-slate-700">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                <span>Secure HttpOnly Session Cookies (JSESSIONID)</span>
-              </div>
-              <div className="flex items-center gap-2 text-slate-700">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                <span>Synchronized Cross-Site Request Forgery (CSRF) Protection</span>
-              </div>
-              <div className="flex items-center gap-2 text-slate-700">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                <span>Restricted Cross-Origin Resource Sharing (CORS)</span>
-              </div>
-              <div className="flex items-center gap-2 text-slate-700">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                <span>Database Password Hashing with BCrypt (Cost 12)</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-emerald-50/60 border border-emerald-100 rounded-2xl p-6">
-            <div className="flex items-center gap-2 text-emerald-900 font-bold text-base mb-1">
-              <BookOpen className="w-5 h-5 text-emerald-700" />
-              <h4>Project Increment 1 Milestone</h4>
-            </div>
-            <p className="text-xs text-emerald-800 leading-relaxed">
-              User Account Creation, Session-Based Login/Logout, and Role-Based Dashboards are operational.
-              Financial transaction recording, budget categories, and expense analytics modules will be integrated in subsequent project increments.
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+import {Wallet,ArrowDownLeft,ArrowUpRight,Plus,Trash2,Pencil,BarChart3,CalendarDays,RefreshCw,AlertTriangle} from 'lucide-react';
+const money=v=>new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP'}).format(Number(v||0));
+const localDate=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const today=()=>localDate(new Date());
+const monthStart=()=>{const d=new Date();d.setDate(1);return localDate(d)};
+const weekStart=()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return localDate(d)};
+const blankTx=()=>({type:'EXPENSE',amount:'',categoryId:'',transactionDate:today(),description:'',requestId:crypto.randomUUID()});
+const blankBudget=()=>({period:'MONTHLY',startDate:today(),limitAmount:''});
+const blankFx=()=>({currency:'USD',amount:'',categoryId:'',transactionDate:today(),description:'',requestId:crypto.randomUUID()});
+const panel='rounded-2xl border border-slate-200 bg-white p-5 shadow-sm';
+const field='w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500';
+const primary='rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed';
+const secondary='rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-100 disabled:opacity-40';
+function Field({label,children}){return <label className="block space-y-1"><span className="text-xs font-semibold text-slate-600">{label}</span>{children}</label>}
+function CategorySelect({value,onChange,categories,required=true,all=false}){return <select className={field} value={value} onChange={e=>onChange(e.target.value)} required={required}><option value="">{all?'All categories':'Select category'}</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>}
+function BudgetCard({b,onDismiss,onEdit,onDelete,busy}){return <div className="border border-slate-200 rounded-xl p-4 space-y-2"><div className="flex justify-between gap-2"><div><strong>{b.period==='WEEKLY'?'Weekly':'Monthly'} budget</strong><p className="text-xs text-slate-500">{b.startDate} to {b.endDate}</p></div>{onEdit&&<div className="flex gap-1"><button type="button" disabled={busy} aria-label="Edit budget" className={secondary} onClick={()=>onEdit(b)}><Pencil size={15}/></button><button type="button" disabled={busy} aria-label="Delete budget" className={secondary} onClick={()=>onDelete(b.id)}><Trash2 size={15}/></button></div>}</div><div className="flex justify-between text-sm"><span>{money(b.spent)} spent</span><span>{money(b.limitAmount)} limit</span></div><div className="h-2 rounded-full bg-slate-100 overflow-hidden"><div className={'h-full '+(b.alertLevel===2?'bg-rose-500':b.alertLevel===1?'bg-amber-500':'bg-emerald-500')} style={{width:Math.min(100,Number(b.percentage))+'%'}}/></div><div className="flex justify-between text-xs"><span>Remaining: {money(b.remaining)}</span><span>{b.percentage}%</span></div>{b.alertLevel>0&&!b.dismissed&&<div className="rounded-lg bg-amber-50 text-amber-900 p-3 text-sm flex justify-between gap-2"><span><AlertTriangle size={15} className="inline mr-1"/>{b.alertLevel===2?'Budget exceeded':'Budget at or above 80%'}</span>{onDismiss&&<button type="button" disabled={busy} className="underline" onClick={()=>onDismiss(b.id)}>Dismiss</button>}</div>}</div>}
+export default function StudentDashboard(){
+ const {user,setUser}=useAuth();const navigate=useNavigate();const [tab,setTab]=useState('Overview');
+ const [cats,setCats]=useState([]),[balance,setBalance]=useState(null),[summary,setSummary]=useState(null),[history,setHistory]=useState(null),[budgetList,setBudgetList]=useState(null);
+ const [page,setPage]=useState(0),[budgetPage,setBudgetPage]=useState(0),[filter,setFilter]=useState(''),[start,setStart]=useState(monthStart),[end,setEnd]=useState(today);
+ const [tx,setTx]=useState(blankTx),[editTx,setEditTx]=useState(null),[convertedEdit,setConvertedEdit]=useState(false),[budget,setBudget]=useState(blankBudget),[editBudget,setEditBudget]=useState(null),[categoryName,setCategoryName]=useState('');
+ const [fx,setFx]=useState(blankFx),[quote,setQuote]=useState(null),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[success,setSuccess]=useState('');
+ const fail=useCallback(e=>{if(e.status===401){setUser(null);navigate('/login',{replace:true});return;}const details=e.validationErrors?Object.values(e.validationErrors).filter(v=>typeof v==='string').join(' '):'';setError(details||e.message||'Request failed.');},[setUser,navigate]);
+ const fetchData=useCallback(async()=>{setLoading(true);try{const query={start,end,...(filter?{categoryId:filter}:{})};const results=await Promise.all([apiClient.get('/api/finance/categories'),apiClient.get('/api/finance/balance'),apiClient.get('/api/finance/summary',{params:query}),apiClient.get('/api/finance/transactions',{params:{...query,page,size:20}}),apiClient.get('/api/finance/budgets',{params:{page:budgetPage,size:10}})]);setCats(results[0].data.data);setBalance(results[1].data.data);setSummary(results[2].data.data);setHistory(results[3].data.data);setBudgetList(results[4].data.data);}catch(e){setSummary(null);setHistory(null);fail(e);}finally{setLoading(false)}},[start,end,filter,page,budgetPage,fail]);
+ useEffect(()=>{fetchData()},[fetchData]);
+ async function action(fn,message,refresh=true){if(busy)return;setBusy(true);setError('');setSuccess('');try{await fn();if(message)setSuccess(message);if(refresh)await fetchData();}catch(e){fail(e);}finally{setBusy(false)}}
+ const saveTx=e=>{e.preventDefault();action(async()=>{const data={...tx,categoryId:Number(tx.categoryId),amount:tx.amount};await (editTx?apiClient.put(`/api/finance/transactions/${editTx}`,data):apiClient.post('/api/finance/transactions',data));setTx(blankTx());setEditTx(null);setConvertedEdit(false);},editTx?'Transaction updated.':'Transaction saved.');};
+ function selectTx(t){setEditTx(t.id);setConvertedEdit(Boolean(t.originalCurrency));setTx({type:t.type,amount:String(t.amount),categoryId:String(t.categoryId),transactionDate:t.transactionDate,description:t.description||'',requestId:crypto.randomUUID()});setTab('Transactions');}
+ const saveBudget=e=>{e.preventDefault();action(async()=>{await(editBudget?apiClient.put(`/api/finance/budgets/${editBudget}`,budget):apiClient.post('/api/finance/budgets',budget));setBudget(blankBudget());setEditBudget(null);},editBudget?'Budget updated.':'Budget created.');};
+ const removeTx=id=>{if(window.confirm('Delete this transaction permanently?'))action(()=>apiClient.delete(`/api/finance/transactions/${id}`),'Transaction deleted.');};
+ const removeBudget=id=>{if(window.confirm('Delete this budget? Your transactions will remain.'))action(()=>apiClient.delete(`/api/finance/budgets/${id}`),'Budget deleted.');};
+ const dismiss=id=>action(()=>apiClient.post(`/api/finance/budgets/${id}/dismiss`),'Alert dismissed.');
+ const doQuote=e=>{e.preventDefault();setQuote(null);action(async()=>{const res=await apiClient.get('/api/finance/exchange/quote',{params:{currency:fx.currency,amount:fx.amount}});setQuote(res.data.data);},'',false);};
+ const saveFx=e=>{e.preventDefault();if(!quote)return;action(async()=>{await apiClient.post('/api/finance/exchange/expenses',{...fx,categoryId:Number(fx.categoryId)});setFx(blankFx());setQuote(null);},'Converted expense saved.');};
+ const selectRange=(s,e)=>{setPage(0);setStart(s);setEnd(e);};
+ const transactionTable=(items,actions=false)=><div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead className="text-xs text-slate-500 border-b"><tr>{['Date','Category / Description','Type','Amount',...(actions?['Actions']:[])].map(h=><th key={h} className="py-2 px-2">{h}</th>)}</tr></thead><tbody>{items?.map(t=><tr key={t.id} className="border-b border-slate-100"><td className="py-3 px-2 whitespace-nowrap">{t.transactionDate}</td><td className="px-2"><strong>{t.categoryName}</strong><div className="text-xs text-slate-500">{t.description}{t.originalCurrency&&` (${t.originalCurrency} ${t.originalAmount} at ${t.exchangeRate})`}</div></td><td className="px-2">{t.type==='INCOME'?'Income':'Expense'}</td><td className={'px-2 font-semibold whitespace-nowrap '+(t.type==='INCOME'?'text-emerald-700':'text-rose-600')}>{t.type==='INCOME'?'+':'−'}{money(t.amount)}</td>{actions&&<td className="px-2 whitespace-nowrap"><button type="button" disabled={busy} className={secondary+' mr-1'} aria-label="Edit transaction" onClick={()=>selectTx(t)}><Pencil size={14}/></button><button type="button" disabled={busy} className={secondary} aria-label="Delete transaction" onClick={()=>removeTx(t.id)}><Trash2 size={14}/></button></td>}</tr>)}</tbody></table>{!items?.length&&<p className="text-sm text-slate-500 py-5 text-center">No transactions for the selected period.</p>}</div>;
+ return <div className="max-w-7xl mx-auto px-4 sm:px-6 py-7 space-y-5"><div className="bg-gradient-to-r from-emerald-600 to-teal-700 text-white rounded-2xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4"><div><p className="text-emerald-100 text-xs font-semibold uppercase tracking-wider">Student portal · Personal finance</p><h1 className="text-3xl font-bold mt-1">Welcome back, {user?.fullName}!</h1><p className="text-emerald-100 text-sm mt-2">Track your allowance, expenses, and savings in one place.</p></div><button className="rounded-lg bg-white text-emerald-700 font-semibold px-4 py-2" onClick={()=>{setTab('Transactions');setEditTx(null);setConvertedEdit(false);setTx(blankTx())}}><Plus className="inline mr-1" size={18}/> Add transaction</button></div>
+ <nav className="flex flex-wrap gap-2" aria-label="Finance navigation">{['Overview','Transactions','Categories','Budgets','Currency','Reports'].map(t=><button key={t} type="button" className={tab===t?primary:secondary} onClick={()=>{setTab(t);setError('');setSuccess('')}}>{t}</button>)}<Link className={secondary} to="/profile">My profile</Link></nav>
+ {error&&<div role="alert" className="bg-rose-50 text-rose-800 border border-rose-200 p-3 rounded-lg">{error}</div>}{success&&<div role="status" className="bg-emerald-50 text-emerald-800 border border-emerald-200 p-3 rounded-lg">{success}</div>}{loading&&<div role="status" className="text-sm text-slate-500">Loading saved financial data…</div>}
+ {(tab==='Overview'||tab==='Reports'||tab==='Transactions')&&<section className={panel}><div className="grid sm:grid-cols-4 gap-3 items-end"><Field label="From"><input type="date" className={field} value={start} onChange={e=>{setPage(0);setStart(e.target.value)}}/></Field><Field label="To"><input type="date" className={field} value={end} onChange={e=>{setPage(0);setEnd(e.target.value)}}/></Field><Field label="Category"><CategorySelect value={filter} onChange={v=>{setPage(0);setFilter(v)}} categories={cats} required={false} all/></Field><div className="flex gap-2"><button className={secondary} onClick={()=>selectRange(weekStart(),today())}>This week</button><button className={secondary} onClick={()=>selectRange(monthStart(),today())}>This month</button></div></div></section>}
+ {tab==='Overview'&&<><div className="grid sm:grid-cols-3 gap-4">{[{name:'Total income',v:balance?.income,icon:ArrowDownLeft},{name:'Total expenses',v:balance?.expenses,icon:ArrowUpRight},{name:'Available balance',v:balance?.balance,icon:Wallet}].map(x=><div key={x.name} className={panel}><x.icon className="text-emerald-600 mb-2"/><p className="text-sm text-slate-500">{x.name}</p><strong className="text-2xl">{balance?money(x.v):'—'}</strong></div>)}</div><div className="grid lg:grid-cols-2 gap-4"><section className={panel}><h2 className="font-bold mb-3">Selected period</h2>{summary&&<div className="space-y-2 text-sm"><div>Income: <b>{money(summary.total.income)}</b></div><div>Expenses: <b>{money(summary.total.expenses)}</b></div><div>Net balance: <b>{money(summary.total.balance)}</b></div></div>}<h3 className="font-semibold mt-4 mb-2">Spending by category</h3>{summary?.categories.map(c=><div key={c.category} className="text-sm mb-2"><div className="flex justify-between"><span>{c.category}</span><span>{money(c.amount)}</span></div><div className="h-2 bg-slate-100 rounded"><div className="h-2 bg-emerald-500 rounded" style={{width:Number(summary.total.expenses)>0?100*Number(c.amount)/Number(summary.total.expenses)+'%':'0%'}}/></div></div>)}{summary&&!summary.categories.length&&<p className="text-sm text-slate-500">No expenses in this period.</p>}</section><section className={panel}><h2 className="font-bold mb-3">Budget monitoring</h2><div className="space-y-3">{summary?.budgets.map(b=><BudgetCard key={b.id} b={b} onDismiss={dismiss} busy={busy}/>)}{summary&&!summary.budgets.length&&<p className="text-sm text-slate-500">No budgets overlap this period. Create a budget to start monitoring.</p>}</div></section></div><section className={panel}><h2 className="font-bold mb-3">Recent transactions</h2>{transactionTable(summary?.recent)}</section></>}
+ {tab==='Transactions'&&<div className="grid lg:grid-cols-3 gap-4"><form className={panel+' space-y-3'} onSubmit={saveTx}><h2 className="font-bold">{editTx?'Edit transaction':'New transaction'}</h2><Field label="Transaction type"><select className={field} disabled={convertedEdit} value={tx.type} onChange={e=>setTx({...tx,type:e.target.value})}><option>EXPENSE</option><option>INCOME</option></select></Field><Field label="Amount (PHP)"><input className={field} type="number" min="0.01" step="0.01" required readOnly={convertedEdit} value={tx.amount} onChange={e=>setTx({...tx,amount:e.target.value})}/></Field><Field label="Category"><CategorySelect categories={cats} value={tx.categoryId} onChange={v=>setTx({...tx,categoryId:v})}/></Field><Field label="Date"><input type="date" className={field} required max={today()} value={tx.transactionDate} onChange={e=>setTx({...tx,transactionDate:e.target.value})}/></Field><Field label="Description (optional)"><input className={field} maxLength={250} value={tx.description} onChange={e=>setTx({...tx,description:e.target.value})}/></Field>{convertedEdit&&<p className="text-xs text-slate-500">Converted amount is protected to preserve the recorded rate.</p>}<button disabled={busy} className={primary}>{busy?'Saving…':editTx?'Save changes':'Save transaction'}</button>{editTx&&<button type="button" className={secondary+' ml-2'} onClick={()=>{setEditTx(null);setConvertedEdit(false);setTx(blankTx())}}>Cancel</button>}</form><section className={panel+' lg:col-span-2'}><h2 className="font-bold mb-3">Transaction history</h2>{transactionTable(history?.items,true)}<div className="flex items-center gap-2 mt-3 text-sm"><button disabled={page===0||loading} className={secondary} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page+1} of {Math.max(1,history?.totalPages||1)}</span><button disabled={!history||page+1>=history.totalPages||loading} className={secondary} onClick={()=>setPage(p=>p+1)}>Next</button></div></section></div>}
+ {tab==='Categories'&&<div className="grid md:grid-cols-2 gap-4"><form className={panel+' space-y-3'} onSubmit={e=>{e.preventDefault();action(async()=>{await apiClient.post('/api/finance/categories',{name:categoryName});setCategoryName('');},'Category created.')}}><h2 className="font-bold">Create custom category</h2><Field label="Category name"><input className={field} required maxLength={60} value={categoryName} onChange={e=>setCategoryName(e.target.value)}/></Field><button className={primary} disabled={busy}>Create category</button></form><section className={panel}><h2 className="font-bold mb-3">Your categories</h2>{cats.map(c=><div key={c.id} className="border-b py-2 flex justify-between text-sm"><span>{c.name}</span><span className="text-slate-500">{c.defaultCategory?'Default':'Custom'}</span></div>)}</section></div>}
+ {tab==='Budgets'&&<div className="grid lg:grid-cols-3 gap-4"><form className={panel+' space-y-3'} onSubmit={saveBudget}><h2 className="font-bold">{editBudget?'Edit budget':'Create budget'}</h2><Field label="Period"><select className={field} value={budget.period} onChange={e=>setBudget({...budget,period:e.target.value})}><option>WEEKLY</option><option>MONTHLY</option></select></Field><Field label="Date within period"><input className={field} required type="date" value={budget.startDate} onChange={e=>setBudget({...budget,startDate:e.target.value})}/></Field><p className="text-xs text-slate-500">Weeks start on Monday; monthly budgets start on the first day of the month.</p><Field label="Spending limit (PHP)"><input className={field} required type="number" min="0.01" step="0.01" value={budget.limitAmount} onChange={e=>setBudget({...budget,limitAmount:e.target.value})}/></Field><button disabled={busy} className={primary}>{editBudget?'Update budget':'Create budget'}</button>{editBudget&&<button type="button" className={secondary+' ml-2'} onClick={()=>{setEditBudget(null);setBudget(blankBudget())}}>Cancel</button>}</form><section className={panel+' lg:col-span-2 space-y-3'}><h2 className="font-bold">Your budgets</h2>{budgetList?.items.map(b=><BudgetCard key={b.id} b={b} busy={busy} onDismiss={dismiss} onDelete={removeBudget} onEdit={b=>{setEditBudget(b.id);setBudget({period:b.period,startDate:b.startDate,limitAmount:String(b.limitAmount)})}}/>)}{budgetList&&!budgetList.items.length&&<p className="text-sm text-slate-500">No budgets yet.</p>}<div className="flex gap-2 items-center text-sm"><button className={secondary} disabled={budgetPage===0||loading} onClick={()=>setBudgetPage(p=>p-1)}>Previous</button><span>Page {budgetPage+1} of {Math.max(1,budgetList?.totalPages||1)}</span><button className={secondary} disabled={!budgetList||budgetPage+1>=budgetList.totalPages||loading} onClick={()=>setBudgetPage(p=>p+1)}>Next</button></div></section></div>}
+ {tab==='Currency'&&<div className="grid md:grid-cols-2 gap-4"><form className={panel+' space-y-3'} onSubmit={doQuote}><h2 className="font-bold">Foreign currency to PHP</h2><Field label="Source currency"><select className={field} value={fx.currency} onChange={e=>{setFx({...fx,currency:e.target.value,requestId:crypto.randomUUID()});setQuote(null)}}>{['USD','EUR','JPY','KRW','SGD','GBP','AUD','CAD','HKD','CNY','THB','TWD','MYR','AED','SAR'].map(c=><option key={c}>{c}</option>)}</select></Field><Field label="Foreign amount"><input type="number" className={field} min="0.01" step="0.01" required value={fx.amount} onChange={e=>{setFx({...fx,amount:e.target.value,requestId:crypto.randomUUID()});setQuote(null)}}/></Field><button className={primary} disabled={busy}>{busy?'Please wait…':'Get conversion'}</button><p className="text-xs text-slate-500">Rates by <a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer" className="underline">ExchangeRate-API</a>. Estimates only; actual bank fees may differ.</p></form><form className={panel+' space-y-3'} onSubmit={saveFx}><h2 className="font-bold">Conversion result</h2>{quote?<><p className="text-3xl font-bold text-emerald-700">{money(quote.phpAmount)}</p><p className="text-xs text-slate-600">1 {quote.currency} = {quote.rate} PHP · Updated {new Date(quote.updatedAt).toLocaleString()}</p><Field label="Expense category"><CategorySelect categories={cats} value={fx.categoryId} onChange={v=>setFx({...fx,categoryId:v})}/></Field><Field label="Transaction date"><input className={field} type="date" max={today()} required value={fx.transactionDate} onChange={e=>setFx({...fx,transactionDate:e.target.value})}/></Field><Field label="Description"><input className={field} maxLength={250} value={fx.description} onChange={e=>setFx({...fx,description:e.target.value})}/></Field><button className={primary} disabled={busy}>Save converted expense</button><p className="text-xs text-slate-500">The backend recalculates using a valid rate before saving.</p></>:<p className="text-sm text-slate-500">Request a valid rate first.</p>}</form></div>}
+ {tab==='Reports'&&<section className={panel+' space-y-4'}><h2 className="font-bold text-lg">Financial report</h2>{summary&&<><div className="grid sm:grid-cols-3 gap-3">{Object.entries(summary.total).map(([k,v])=><div key={k} className="rounded-lg bg-slate-50 p-3"><span className="text-sm capitalize text-slate-500">{k}</span><div className="text-xl font-bold">{money(v)}</div></div>)}</div><div className="grid md:grid-cols-2 gap-6"><div><h3 className="font-semibold mb-2">Expense distribution</h3>{summary.categories.map(c=><div key={c.category} className="text-sm mb-2"><div className="flex justify-between"><span>{c.category}</span><span>{money(c.amount)}</span></div><div className="h-3 bg-slate-100 rounded"><div className="h-3 bg-emerald-500 rounded" style={{width:Number(summary.total.expenses)>0?100*Number(c.amount)/Number(summary.total.expenses)+'%':'0%'}}/></div></div>)}{!summary.categories.length&&<p className="text-sm text-slate-500">No recorded expenses.</p>}</div><div><h3 className="font-semibold mb-2">Daily spending trend</h3>{summary.trend.map(d=><div key={d.date} className="text-xs mb-2"><div className="flex justify-between"><span>{d.date}</span><span>{money(d.amount)}</span></div><div className="h-2 bg-slate-100 rounded"><div className="h-2 bg-teal-500 rounded" style={{width:100*Number(d.amount)/Math.max(1,...summary.trend.map(x=>Number(x.amount)))+'%'}}/></div></div>)}{!summary.trend.length&&<p className="text-sm text-slate-500">No spending trend yet.</p>}</div></div><h3 className="font-semibold">Budget usage in selected period</h3>{summary.budgets.map(b=><BudgetCard key={b.id} b={b} onDismiss={dismiss} busy={busy}/>)}{!summary.budgets.length&&<p className="text-sm text-slate-500">No budgets overlap this period.</p>}</>}</section>}
+ </div>;
 }

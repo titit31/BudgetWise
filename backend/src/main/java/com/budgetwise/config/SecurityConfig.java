@@ -143,6 +143,7 @@ public class SecurityConfig {
                         ).permitAll()
                         // Administrator endpoints
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/finance/**").hasRole("STUDENT")
                         // Student and Admin authenticated endpoints
                         .requestMatchers("/api/user/**").hasAnyRole("STUDENT", "ADMIN")
                         // Any other request requires authentication

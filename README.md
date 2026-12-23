@@ -159,3 +159,14 @@ All new mutating requests require CSRF. Use `/api/auth/csrf` first when testing 
 ### Verification
 
 Run `mvn test` in `backend` and `npm run build` in `frontend`. The new automated integration test covers profile updates, role/identity restrictions, CSRF, password mismatch and wrong current password, old-password rejection, reset token hashing, expiry, single use and session revision rejection. The test mocks mail delivery to capture a token; verify actual SMTP delivery separately through Mailpit or a real SMTP provider. See `docs/Increment-2-Verification.md` for the live checklist. Do not report tests as passed until executed.
+
+
+## Increment 3 — Financial management
+
+Start the backend and frontend as in Increment 2. Keep the existing `budgetwise_db` and `.env`. Hibernate adds the `categories`, `financial_transactions`, and `budgets` tables on startup; no data reset or manual migration is required for the existing local database. Back up important data before schema upgrades. Sign in as a student and open the dashboard. Default categories are created on first access; add income/expenses, filter/edit/delete records, plan budgets, dismiss alerts, view reports, or convert currency. Weekly periods start Monday, monthly periods on the first day. Amounts are stored as fixed-precision PHP decimals. Converted expenses retain source amount/currency, rate, rate update time and PHP amount. A converted record's amount/type cannot be edited; delete and reconvert to change the amount.
+
+### Currency integration
+The backend uses the keyless [ExchangeRate-API open endpoint](https://www.exchangerate-api.com/docs/free) with a cached PHP-base response, timeouts and a clear failure response. The application displays only requested conversion results and links to the provider. No API key is required for this endpoint. Rates are estimates, not live bank transaction rates. The backend recalculates a valid rate when saving. Google OAuth and SMTP retain the Increment 2 configuration; configure Google OAuth separately to demonstrate the approved integration. Mailpit is for local demonstration only.
+
+### Verification
+`cd backend` then `mvn test`; `cd frontend` then `npm run build`. Use two distinct student accounts for ownership testing. Test positive/negative inputs, budget alerts at 80% and above 100%, and foreign currency conversion and failure. See `docs/Increment-3-Verification.md`. Do not mark any unexecuted test as passed.
