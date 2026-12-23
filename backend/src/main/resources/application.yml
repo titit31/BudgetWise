@@ -44,6 +44,8 @@ spring:
 
 # BudgetWise Application Custom Settings
 app:
+  exchange:
+    endpoint: ${EXCHANGE_RATE_ENDPOINT:https://open.er-api.com/v6/latest/PHP}
   mail:
     from: ${SMTP_FROM:no-reply@budgetwise.local}
   client:

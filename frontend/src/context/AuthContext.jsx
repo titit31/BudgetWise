@@ -25,11 +25,14 @@ export function AuthProvider({ children }) {
       const res = await apiClient.get('/api/auth/me');
       if (res.data && res.data.success && res.data.data) {
         setUser(res.data.data);
+        return res.data.data;
       } else {
         setUser(null);
+        return null;
       }
     } catch (err) {
       setUser(null);
+      return null;
     } finally {
       setLoading(false);
     }

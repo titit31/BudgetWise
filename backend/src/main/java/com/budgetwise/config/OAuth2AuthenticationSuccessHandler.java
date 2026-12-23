@@ -33,7 +33,7 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
             var user = email == null ? null : users.findByEmailIgnoreCase(email).orElse(null);
             if (user == null || !user.isEnabled()) {
                 if (request.getSession(false) != null) request.getSession(false).invalidate();
-                response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+                getRedirectStrategy().sendRedirect(request, response, clientOrigin + "/login?oauthError=1");
                 return;
             }
             request.getSession(true).setAttribute(SessionCredentialFilter.REVISION, user.getCredentialRevision());

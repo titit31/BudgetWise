@@ -9,10 +9,10 @@ export default function OAuthRedirectHandler() {
   useEffect(() => {
     const handleRedirect = async () => {
       try {
-        await checkAuth();
-        navigate('/student/dashboard', { replace: true });
+        const current = await checkAuth();
+        navigate(current ? (current.role === 'ROLE_ADMIN' ? '/admin/dashboard' : '/student/dashboard') : '/login?oauthError=1', { replace: true });
       } catch (err) {
-        navigate('/login', { replace: true });
+        navigate('/login?oauthError=1', { replace: true });
       }
     };
     handleRedirect();
