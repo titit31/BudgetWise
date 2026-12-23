@@ -14,6 +14,8 @@ export default function LoginPage() {
   const location = useLocation();
 
   const successMessage = location.state?.message;
+  const oauthError = new URLSearchParams(location.search).get('oauthError') === '1';
+  const visibleError = formError || (oauthError ? 'Google sign-in could not be completed. Try again or use your email and password.' : '');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -41,7 +43,7 @@ export default function LoginPage() {
 
   const handleGoogleLogin = () => {
     if (!oauthStatus.googleConfigured) {
-      setFormError('Google OAuth is not configured yet. Configure GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to enable.');
+      setFormError('Google sign-in is currently unavailable. Please use email and password, or contact the administrator.');
       return;
     }
     // Redirect browser to Spring Boot OAuth2 authorization endpoint
@@ -66,10 +68,10 @@ export default function LoginPage() {
           </div>
         )}
 
-        {formError && (
+        {visibleError && (
           <div className="mb-5 p-3.5 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-3 text-rose-800 text-sm">
             <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
-            <span>{formError}</span>
+            <span>{visibleError}</span>
           </div>
         )}
 

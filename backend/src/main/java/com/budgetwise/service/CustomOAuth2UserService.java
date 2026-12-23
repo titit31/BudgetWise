@@ -1,6 +1,9 @@
 package com.budgetwise.service;
 
 import com.budgetwise.entity.*;
+import com.budgetwise.config.OAuth2Config;
+import org.springframework.security.oauth2.client.http.OAuth2ErrorResponseErrorHandler;
+import org.springframework.web.client.RestTemplate;
 import com.budgetwise.repository.UserRepository;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
@@ -20,7 +23,16 @@ import java.util.Locale;
 @Service
 public class CustomOAuth2UserService extends DefaultOAuth2UserService {
     private final UserRepository users;
-    public CustomOAuth2UserService(UserRepository users) { this.users = users; }
+    private final OidcUserService oidc = new OidcUserService();
+    public CustomOAuth2UserService(UserRepository users) {
+        this.users = users;
+        RestTemplate rest = new RestTemplate(OAuth2Config.oauthRequestFactory());
+        rest.setErrorHandler(new OAuth2ErrorResponseErrorHandler());
+        setRestOperations(rest);
+        DefaultOAuth2UserService userInfo = new DefaultOAuth2UserService();
+        userInfo.setRestOperations(rest);
+        oidc.setOauth2UserService(userInfo);
+    }
 
     @Override
     @Transactional
@@ -32,7 +44,7 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
 
     @Transactional
     public OidcUser loadOidcUser(OidcUserRequest request) {
-        OidcUser profile = new OidcUserService().loadUser(request);
+        OidcUser profile = oidc.loadUser(request);
         User user = resolve(profile);
         var roles = List.of(new SimpleGrantedAuthority(user.getRole().name()));
         return profile.getUserInfo() == null
@@ -49,6 +61,7 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
             throw new OAuth2AuthenticationException("Verified Google identity required");
         }
         email = email.strip().toLowerCase(Locale.ROOT);
+        if (email.length() > 150 || subject.length() > 100) throw new OAuth2AuthenticationException("Invalid Google identity");
         User user = users.findByEmailIgnoreCase(email).orElse(null);
         if (user == null) {
             String fullName = name == null || name.isBlank() ? "Google User" : name.strip();

@@ -1,6 +1,7 @@
 package com.budgetwise.config;
 
 import com.budgetwise.service.CustomOAuth2UserService;
+import org.slf4j.LoggerFactory;
 import com.budgetwise.repository.UserRepository;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import com.budgetwise.service.CustomUserDetailsService;
@@ -172,9 +173,17 @@ public class SecurityConfig {
         // Configure OAuth2 if Google Client ID is enabled
         if (oAuth2Config.isGoogleOAuthEnabled()) {
             http.oauth2Login(oauth2 -> oauth2
+                    .tokenEndpoint(token -> token.accessTokenResponseClient(oAuth2Config.authorizationCodeClient()))
                     .userInfoEndpoint(userInfo -> userInfo.userService(customOAuth2UserService)
                             .oidcUserService(customOAuth2UserService::loadOidcUser))
                     .successHandler(oAuth2AuthenticationSuccessHandler)
+                    .failureHandler((request, response, failure) -> {
+                        // Do not log authorization codes, tokens, emails or provider response bodies.
+                        LoggerFactory.getLogger(SecurityConfig.class).warn("Google sign-in failed ({})",
+                                failure.getClass().getSimpleName());
+                        if (request.getSession(false) != null) request.getSession(false).invalidate();
+                        response.sendRedirect(clientOrigin + "/login?oauthError=1");
+                    })
             );
         }
 
